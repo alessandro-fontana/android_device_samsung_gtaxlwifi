@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- CameraX imposes 16:9 on the SM-T580 for the crop of Samsung's HAL. -->
+    <string-array name="config_disabledCameraXQuirks">
+        <item>androidx.camera.camera2.compat.quirk.ExtraCroppingQuirk</item>
+    </string-array>
+</resources>
