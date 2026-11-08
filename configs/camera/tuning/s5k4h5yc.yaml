@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: CC0-1.0
-# libcamera software ISP tuning for the S5K4H5YC (rear), not calibrated
+# libcamera software ISP tuning for the S5K4H5YC (rear)
 %YAML 1.1
 ---
 version: 1
@@ -7,14 +7,27 @@ algorithms:
   # 64 out of 1023 at 16 bits: the typical value for Samsung 10-bit sensors
   - BlackLevel:
       blackLevel: 4096
+  # The neutral of the sensor under Illuminant A and D65, from its calibration,
+  # carried on along the same line, as shade is bluer than D65 and lamps warmer
+  # than A. The warm end is set by eye under lamps: on the line, walls came pink
   - Awb:
-  # Saturation 2.1 around Rec.601 luminance; rows sum to 1
+      whiteCurve:
+        - { ct: 2333, r: 1.360, b: 0.215 }
+        - { ct: 8725, r: 0.464, b: 0.868 }
+      # Estimate the light only from samples this close to the line, when
+      # there are enough: large coloured areas do not count
+      greyDistance: 0.08
+  # Camera to sRGB from the forward matrices of the calibration; rows sum to 1
   - Ccm:
       ccms:
+        - ct: 2856
+          ccm: [  1.3099, -0.1509, -0.1589,
+                 -0.3658,  1.3705, -0.0047,
+                  0.0371, -1.0874,  2.0503 ]
         - ct: 6500
-          ccm: [  1.7711, -0.6457, -0.1254,
-                 -0.3289,  1.4543, -0.1254,
-                 -0.3289, -0.6457,  1.9746 ]
+          ccm: [  1.5639, -0.4956, -0.0683,
+                 -0.2115,  1.3209, -0.1095,
+                  0.0192, -0.4803,  1.4611 ]
   - Lut:
       gamma: 0.4
       contrast: 1.3
