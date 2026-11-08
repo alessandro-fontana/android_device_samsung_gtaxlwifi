@@ -5,6 +5,10 @@
 
 modalias_handling enabled
 
+# A module that takes long to load must not hold up the device nodes apexd
+# waits for: art and media failed to activate, and the boot never ended.
+parallel_ueventd_main_loop enabled
+
 # Touch HAL
 /sys/devices/platform/soc@0/13840000.i2c/i2c-2/2-0049	key_swap	0660	system	system
 /sys/devices/platform/soc@0/13840000.i2c/i2c-2/2-0049	key_disable	0660	system	system
