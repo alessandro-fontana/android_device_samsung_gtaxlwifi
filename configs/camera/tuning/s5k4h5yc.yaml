@@ -19,9 +19,14 @@ algorithms:
       gamma: 0.4
       contrast: 1.3
   # binningGain: binned over full-resolution brightness (binning averages).
+  # maxFrameTime: frames up to 1/15 s in dim light, in microseconds.
+  # stretchGain: the gain reached at the default frame time before frames
+  # get longer, which lowers the frame rate.
   # flickerPeriod: against banding from 50 Hz lights.
   - Agc:
       flickerPeriod: 10000
+      maxFrameTime: 66667
+      stretchGain: 4.0
       binningGain: 1.0
       msvMin: 2.3
       saturatedMax: 0.04
