@@ -13,9 +13,9 @@ component. Only the last commit has been built and tested.
 
 | Path | URL | Branch |
 |------|-----|--------|
-| `kernel/mainline/exynos7870-mainline` | https://github.com/alessandro-fontana/linux-exynos7870 | `gtaxlwifi/7.2` |
+| `kernel/mainline/exynos7870-mainline` | https://github.com/alessandro-fontana/linux-exynos7870 | `gtaxlwifi/7.3` |
 
-Linux 7.2.9 with the board's device tree and drivers (display bridge and
+Linux stable with the board's device tree and drivers (display bridge and
 panel, MFC, camera interface and sensors, audio, PMIC, charger, sensors).
 
 ## Boot chain
@@ -50,7 +50,12 @@ https://github.com/alessandro-fontana/gtaxlwifi-lineageos (`patches/`):
 | `frameworks/base` | hwui: optional uniform stretch without a layer, for slow GPUs |
 | `hardware/interfaces` | libhealthloop: rearm the wake alarm after reading it, so the battery level is refreshed while asleep |
 | `hardware/linaro/libpm` | thermal HAL: deliver thermal events, poll binder from the looper |
-| `external/libcamera` | TI's Android branch with the software ISP, plus this tablet's patches |
+| `packages/apps/Aperture` | let a device disable CameraX quirks that do not apply to its camera HAL |
+
+The cameras use libcamera from its own repository,
+https://github.com/alessandro-fontana/android_external_libcamera
+(`external/libcamera`, branch `lineage-24.0`): TI's Android branch with the
+software ISP, plus this tablet's commits.
 
 ## Proprietary files
 
