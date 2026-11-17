@@ -19,8 +19,9 @@ TARGET_POWER_HAL := perfmgr-lineage
 TARGET_THERMAL_HAL := linaro-libpm
 # The Wi-Fi variant has no vibration motor
 TARGET_HAS_VIBRATOR := false
-# Suspend is s2idle only. Wi-Fi reconnects on resume: no WoWLAN, the SDIO
-# firmware hangs on the first wake delivery.
+# Suspend is s2idle only. Wi-Fi stays associated through it (WoWLAN "any",
+# set by wpa_supplicant from the overlay below); a frame arriving while
+# suspended does not wake the system, it is delivered on the next wakeup.
 TARGET_SUPPORTS_SUSPEND := true
 
 include device/mainline/common/optional/options.mk
@@ -267,7 +268,8 @@ PRODUCT_COPY_FILES += \
     external/linux-firmware-mainline/wireless-regdb/regulatory.db:$(TARGET_COPY_OUT_RAMDISK)/lib/firmware/regulatory.db \
     external/linux-firmware-mainline/wireless-regdb/regulatory.db.p7s:$(TARGET_COPY_OUT_RAMDISK)/lib/firmware/regulatory.db.p7s
 PRODUCT_COPY_FILES += \
-    external/wpa_supplicant_8/wpa_supplicant/wpa_supplicant_template.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/wpa_supplicant.conf
+    external/wpa_supplicant_8/wpa_supplicant/wpa_supplicant_template.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/wpa_supplicant.conf \
+    $(DEVICE_PATH)/configs/wifi/wpa_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/wpa_supplicant_overlay.conf
 
 # OTA: extracted by the updater to /tmp/install
 PRODUCT_COPY_FILES += \
