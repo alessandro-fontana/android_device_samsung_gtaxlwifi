@@ -39,6 +39,10 @@ PRODUCT_VENDOR_PROPERTIES += \
 # from the cached system heap instead of write-combined GPU memory
 PRODUCT_VENDOR_PROPERTIES += \
     vendor.minigbm.gbm_mesa.cpu_read_heap=true
+# Freed GPU buffers wait in the Mesa cache, out of reach of zram: with 2 GB
+# a browser could fill it with hundreds of MiB and get killed in foreground
+PRODUCT_VENDOR_PROPERTIES += \
+    vendor.mesa.pan.bo.cache.max.size=64
 
 # SoC
 PRODUCT_VENDOR_PROPERTIES += \
