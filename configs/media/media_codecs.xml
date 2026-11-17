@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <!--
-    Exynos 7870 MFC: up to 1080p, the encoders also in portrait with the
-    1080p macroblock count. No secure variants.
+    Exynos 7870 MFC: up to 1080p, also in portrait with the 1080p
+    macroblock count (AVC, HEVC and VP8, both directions). No secure
+    variants.
 -->
 <MediaCodecs>
     <Encoders>
@@ -58,6 +59,7 @@
     <Decoders>
         <MediaCodec name="c2.v4l2.avc.decoder" type="video/avc">
             <Limit name="size" min="16x16" max="1920x1088" />
+            <Limit name="block-count" range="1-8160" />
             <Limit name="alignment" value="2x2" />
             <Limit name="block-size" value="16x16" />
             <Limit name="blocks-per-second" min="1" max="489600" />
@@ -65,10 +67,12 @@
             <Limit name="concurrent-instances" max="4" />
             <Limit name="performance-point-1920x1080" range="60-60" />
             <Feature name="adaptive-playback" />
+            <Feature name="can-swap-width-height" required="true" />
         </MediaCodec>
         <!-- HEVC Main (no Main10) and VP8: limits from the stock XML -->
         <MediaCodec name="c2.v4l2.hevc.decoder" type="video/hevc">
             <Limit name="size" min="64x64" max="1920x1088" />
+            <Limit name="block-count" range="1-8160" />
             <Limit name="alignment" value="2x2" />
             <Limit name="block-size" value="16x16" />
             <Limit name="blocks-per-second" min="1" max="489600" />
@@ -76,9 +80,11 @@
             <Limit name="concurrent-instances" max="4" />
             <Limit name="performance-point-1920x1080" range="60-60" />
             <Feature name="adaptive-playback" />
+            <Feature name="can-swap-width-height" required="true" />
         </MediaCodec>
         <MediaCodec name="c2.v4l2.vp8.decoder" type="video/x-vnd.on2.vp8">
             <Limit name="size" min="32x32" max="1920x1088" />
+            <Limit name="block-count" range="1-8160" />
             <Limit name="alignment" value="2x2" />
             <Limit name="block-size" value="16x16" />
             <Limit name="blocks-per-second" min="1" max="489600" />
@@ -86,6 +92,7 @@
             <Limit name="concurrent-instances" max="4" />
             <Limit name="performance-point-1920x1080" range="60-60" />
             <Feature name="adaptive-playback" />
+            <Feature name="can-swap-width-height" required="true" />
         </MediaCodec>
         <!-- MPEG-4 Part 2 (Simple and Advanced Simple) and H.263 Baseline:
              limits from the stock XML -->
