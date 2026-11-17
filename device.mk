@@ -215,9 +215,13 @@ PRODUCT_VENDOR_PROPERTIES += \
 # and stretch_uniform_skips_layer (the frameworks/base change in patches/)
 # drops its layer. The DECON has no per-plane scaler, so scaled layers go
 # to the GPU.
+# Video layers always go to the GPU (YUV and scaled); converting their
+# SMPTE 170M transfer to sRGB there held a portrait video at 20 fps
+# instead of 30, so take it as sRGB, as the Qualcomm display configs do.
 PRODUCT_VENDOR_PROPERTIES += \
     ro.surface_flinger.supports_background_blur=0 \
     debug.hwui.stretch_uniform_skips_layer=true \
+    debug.sf.treat_170m_as_sRGB=1 \
     vendor.hwc.drm.scale_with_gpu=1
 
 # APEX compression: super is too small for uncompressed APEXes. It is the
