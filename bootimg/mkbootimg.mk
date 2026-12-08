@@ -5,7 +5,8 @@
 # S-BOOT ignores the boot image command line and rejects ramdisks above
 # 14 MiB, so the image "kernel" is the loader (external/gtaxl-loader),
 # followed by the LZ4
-# kernel, the DTB, the ramdisk and the command line (BoardConfig.mk).
+# kernel, the DTB, the ramdisk and the command line (BoardConfig.mk). The
+# ramdisk of boot goes in the image header instead (bootimg/README.md).
 #
 # The loader is built from its own repository, as lk2nd for the mainline
 # Qualcomm devices.

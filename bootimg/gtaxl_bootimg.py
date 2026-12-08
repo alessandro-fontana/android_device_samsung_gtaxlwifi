@@ -6,7 +6,8 @@
 """Builds the boot images of gtaxlwifi (SM-T580) inside the Android build.
 
 The image "kernel" is the loader (external/gtaxl-loader) followed by its payload: a header,
-the LZ4 kernel, the DTB, the ramdisk and the command line.
+the LZ4 kernel, the DTB, the ramdisk and the command line. BOOT keeps its
+ramdisk in the boot image header instead, where Android's tools expect it.
 """
 
 import argparse
@@ -25,8 +26,9 @@ RAMDISK_OFFSET = 0x01000000
 SECOND_OFFSET = 0x00f00000
 TAGS_OFFSET = 0x00000100
 SEANDROID = b"SEANDROIDENFORCE"
-# S-BOOT's limit on the "kernel" field
+# S-BOOT's limits on header, kernel and ramdisk together, and on the ramdisk
 KERNEL_FIELD_MAX = 0x3d7ff00
+RAMDISK_MAX = 0xe00000
 RECOVERY_PARTITION = 77824 * 512    # RECOVERY, p10: 38 MiB
 
 
@@ -34,21 +36,21 @@ def pad(data, size=PAGE):
     return data + b"\0" * ((size - len(data) % size) % size)
 
 
-def samsung_bootimg(kernel, dt):
-    """A boot image as S-BOOT wants it: header v0 with dt_size, no ramdisk."""
+def samsung_bootimg(kernel, ramdisk, dt):
+    """A boot image as S-BOOT wants it: header v0 with dt_size."""
     sha = hashlib.sha1()
-    for blob in (kernel, b"", b"", dt):   # kernel, ramdisk, second, dt
+    for blob in (kernel, ramdisk, b"", dt):   # kernel, ramdisk, second, dt
         sha.update(blob)
         sha.update(struct.pack("<I", len(blob)))
     header = struct.pack(
         "<8s10I16s512s32s1024s",
         b"ANDROID!",
         len(kernel), BASE + KERNEL_OFFSET,
-        0, BASE + RAMDISK_OFFSET,
+        len(ramdisk), BASE + RAMDISK_OFFSET,
         0, BASE + SECOND_OFFSET,
         BASE + TAGS_OFFSET, PAGE, len(dt), 0,
         b"", b"", sha.digest(), b"")
-    return pad(header) + pad(kernel) + pad(dt) + SEANDROID
+    return pad(header) + pad(kernel) + pad(ramdisk) + pad(dt) + SEANDROID
 
 
 BOOT_PARTITION = 65536 * 512        # BOOT, p9: 32 MiB
@@ -59,7 +61,10 @@ PAYLOAD_RECOVERY = 1
 def cmd_loader(args):
     """The loader (external/gtaxl-loader) as the "kernel" of a Samsung boot
     image, followed by its payload: header, LZ4 kernel, DTB, ramdisk and
-    command line. For BOOT (Android) or RECOVERY (--recovery)."""
+    command line. For BOOT (Android) or RECOVERY (--recovery). The ramdisk
+    of BOOT goes in the image header, where S-BOOT loads it and Android's
+    boot image tools find it; the one of RECOVERY is over S-BOOT's limit
+    and stays in the payload, with the header's left empty."""
     with open(args.loader, "rb") as f:
         loader = f.read()
     if len(loader) > PAYLOAD_OFFSET:
@@ -77,24 +82,31 @@ def cmd_loader(args):
         with open(path, "rb") as f:
             pieces.append(f.read())
     dtb, ramdisk, cmdline = pieces
+    if args.recovery:
+        payload_ramdisk, header_ramdisk = ramdisk, b""
+    else:
+        payload_ramdisk, header_ramdisk = b"", ramdisk
+        if len(header_ramdisk) > RAMDISK_MAX:
+            sys.exit("ramdisk over S-BOOT's limit")
     header_size = 64
     offsets, blob = [], b""
-    for data in (kernel_lz4, dtb, ramdisk, cmdline):
+    for data in (kernel_lz4, dtb, payload_ramdisk, cmdline):
         blob += b"\0" * ((-(header_size + len(blob))) % 4096)   # page aligned
         offsets.append(header_size + len(blob))
         blob += data
     flags = PAYLOAD_RECOVERY if args.recovery else 0
     header = struct.pack("<8s10I", b"GXPAYLD1", flags,
                          offsets[0], len(kernel_lz4), kernel_raw_size,
-                         offsets[1], len(dtb), offsets[2], len(ramdisk),
+                         offsets[1], len(dtb), offsets[2], len(payload_ramdisk),
                          offsets[3], len(cmdline))
     header += b"\0" * (header_size - len(header))
     kernel_field = loader + b"\0" * (PAYLOAD_OFFSET - len(loader)) + header + blob
-    if len(kernel_field) > KERNEL_FIELD_MAX:
-        sys.exit("kernel field over S-BOOT's limit")
+    # S-BOOT checks header, kernel and ramdisk together, page aligned
+    if len(pad(b"\0")) + len(pad(kernel_field)) + len(pad(header_ramdisk)) > KERNEL_FIELD_MAX:
+        sys.exit("kernel and ramdisk over S-BOOT's limit")
     with open(args.dt, "rb") as f:
         dt = f.read()
-    img = samsung_bootimg(kernel_field, dt)
+    img = samsung_bootimg(kernel_field, header_ramdisk, dt)
     limit = RECOVERY_PARTITION if args.recovery else BOOT_PARTITION
     if len(img) > limit:
         sys.exit("%d bytes, the partition holds %d" % (len(img), limit))
