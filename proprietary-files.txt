@@ -18,3 +18,9 @@ vendor/firmware/qca/nvm_00230302.bin|ad089b97a8f1ea4463d0bbca03131d0329747d02
 # MFC video codec firmware - Exynos 7870 (MFC v10)
 # From SM-T580 T580XXS5CTK1, renamed for mainline s5p-mfc.
 vendor/firmware/mfc_fw.bin:vendor/firmware/s5p-mfc-v10.fw|f055d7e10134bad30021d6be36ac82e7927d6100
+
+# DRM - Widevine L3
+# From redfin (Pixel 5) UP1A.231105.001.B2: the stock firmware has only
+# 32-bit blobs, and its Widevine needs a TEE that the mainline kernel does
+# not have. Without a TEE the service runs at security level 3.
+vendor/bin/hw/android.hardware.drm-service.widevine-v17|6b9ef4efe18769e3816de1f338f7b67af49afd84

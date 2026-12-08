@@ -181,6 +181,10 @@ PRODUCT_COPY_FILES += \
     $(DEVICE_PATH)/rootdir/etc/gps/gps.xml:$(TARGET_COPY_OUT_VENDOR)/etc/gps.xml \
     $(DEVICE_PATH)/rootdir/etc/init/gps.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/gps.rc
 
+# DRM: Widevine L3 (proprietary service, see proprietary-files.txt)
+PRODUCT_COPY_FILES += \
+    $(DEVICE_PATH)/rootdir/etc/init/android.hardware.drm-service.widevine.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.drm-service.widevine.rc
+
 # Overlays
 PRODUCT_PACKAGE_OVERLAYS += \
     $(DEVICE_PATH)/overlay

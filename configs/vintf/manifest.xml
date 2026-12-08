@@ -1,2 +1,7 @@
 <manifest version="8.0" type="device" target-level="7">
+    <hal format="aidl">
+        <name>android.hardware.drm</name>
+        <version>1</version>
+        <fqname>IDrmFactory/widevine</fqname>
+    </hal>
 </manifest>

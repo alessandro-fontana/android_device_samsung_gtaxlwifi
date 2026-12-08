@@ -25,3 +25,7 @@
 # Camera: AOSP labels only /dev/video*
 /dev/media[0-9]*         u:object_r:video_device:s0
 /dev/v4l-subdev[0-9]*    u:object_r:video_device:s0
+
+# DRM: Widevine L3
+/data/vendor/mediadrm(/.*)?   u:object_r:mediadrm_vendor_data_file:s0
+/vendor/bin/hw/android\.hardware\.drm-service\.widevine-v17   u:object_r:hal_drm_widevine_exec:s0
