@@ -5,9 +5,12 @@ vendor/bin/hw/gpsd|f1789b42062319cba9ef697c6343158197b95bf3|92c07ec07879a5c54d27
 vendor/lib64/hw/gps.default.so|7ff3490a1a12f3397a26e2207ad9c3bf93e624a9|ce422828cad509cf0fecff55abec2055fde94789
 
 # Wi-Fi and Bluetooth firmware - Qualcomm QCA9377
-# firmware-sdio-5.bin and rampatch from linux-firmware; board.bin and nvm
-# from SM-T580 T580XXS5CTK1 (bdwlan30.bin, nvm_tlv_tf_1.1.bin).
-vendor/firmware/ath10k/QCA9377/hw1.0/firmware-sdio-5.bin|0986815c9ef8d06d5d880a0fe035a758d0a88d0d
+# Wi-Fi firmware, board data and Bluetooth nvm from SM-T580 T580XXS5CTK1
+# (qwlan30.bin, otp30.bin, bdwlan30.bin, nvm_tlv_tf_1.1.bin); Bluetooth
+# rampatch from linux-firmware. extract-files.py wraps qwlan30.bin and
+# otp30.bin, unchanged, in the ath10k firmware container.
+system/etc/firmware/otp30.bin:vendor/firmware/ath10k/QCA9377/hw1.0/firmware-sdio-5-otp.bin|61b90ab084fbd938ac285bf480722134434f1d73
+system/etc/firmware/qwlan30.bin:vendor/firmware/ath10k/QCA9377/hw1.0/firmware-sdio-5.bin|3caa6b1aa70285c80d573c6d69789bd038287983|69bd7b52e974c0bb9c6f10fb19f55215a28dc17e
 vendor/firmware/ath10k/QCA9377/hw1.0/board.bin|643a919ab575c6b48da619d67bf1594bee73ee56
 vendor/firmware/qca/rampatch_00230302.bin|1c78d570abc7e5f48da32aabf21b4b0b579f88df
 vendor/firmware/qca/nvm_00230302.bin|ad089b97a8f1ea4463d0bbca03131d0329747d02

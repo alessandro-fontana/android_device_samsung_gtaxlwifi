@@ -59,5 +59,5 @@ software ISP, plus this tablet's commits.
 
 ## Proprietary files
 
-`proprietary-files.txt` lists seven files with their sources; extract them
+`proprietary-files.txt` lists eight files with their sources; extract them
 with `./extract-files.py`, from a running installation or from a directory.
