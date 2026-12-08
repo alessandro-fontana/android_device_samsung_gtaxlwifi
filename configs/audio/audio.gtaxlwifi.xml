@@ -70,6 +70,27 @@
             <ctl name="RECMIX1R BST3 Switch" val="0"/>
         </path>
     </device>
+    <!-- Headset microphone: IN1, path and gain from the stock
+         mixer_paths.xml (dev-headset-mic, gain-media-headset-mic) -->
+    <device name="headset_in">
+        <path name="on">
+            <ctl name="Stereo1 ADC Source" val="ADC1"/>
+            <ctl name="Stereo1 ADC1 Source" val="ADC"/>
+            <ctl name="IN1 Boost Volume" val="53"/>
+            <ctl name="RECMIX1L BST1 Switch" val="1"/>
+            <ctl name="RECMIX1R BST1 Switch" val="1"/>
+            <ctl name="Stereo1 ADC MIXL ADC1 Switch" val="1"/>
+            <ctl name="Stereo1 ADC MIXR ADC1 Switch" val="1"/>
+            <ctl name="Headset Mic Switch" val="1"/>
+        </path>
+        <path name="off">
+            <ctl name="Headset Mic Switch" val="0"/>
+            <ctl name="Stereo1 ADC MIXL ADC1 Switch" val="0"/>
+            <ctl name="Stereo1 ADC MIXR ADC1 Switch" val="0"/>
+            <ctl name="RECMIX1L BST1 Switch" val="0"/>
+            <ctl name="RECMIX1R BST1 Switch" val="0"/>
+        </path>
+    </device>
     <!-- 240 x 4 = 20 ms, for the FastMixer -->
     <stream type="pcm" dir="out" card="0" device="0" rate="48000" period_size="240" period_count="4">
         <enable path="on"/>
