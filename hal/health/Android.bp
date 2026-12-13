@@ -4,7 +4,8 @@
 //
 
 // AOSP default health HAL plus a filter for spurious cable unplugs in
-// charger mode. Recovery uses AOSP's example_recovery.
+// charger mode and the battery level scaled to the last full charge.
+// Recovery uses AOSP's example_recovery.
 
 cc_binary {
     name: "android.hardware.health-service.gtaxlwifi",

@@ -1,3 +1,7 @@
 # vendor.lineage.health charging control writes the charger's charging_enabled
 allow hal_lineage_health_default sysfs_batteryinfo:dir r_dir_perms;
 allow hal_lineage_health_default sysfs_batteryinfo:file rw_file_perms;
+
+# The health HAL keeps the level of the last full charge
+allow hal_health_default health_vendor_data_file:dir rw_dir_perms;
+allow hal_health_default health_vendor_data_file:file create_file_perms;

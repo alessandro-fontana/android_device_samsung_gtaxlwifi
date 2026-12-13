@@ -26,7 +26,8 @@ int main(int argc, char** argv) {
 
     auto config = std::make_unique<healthd_config>();
     ::android::hardware::health::InitHealthdConfig(config.get());
-    auto binder = ndk::SharedRefBase::make<GtaxlHealth>(gInstanceName, std::move(config));
+    auto binder = ndk::SharedRefBase::make<GtaxlHealth>(gInstanceName, std::move(config),
+                                                        /*persist=*/!charger);
 
     if (charger) {
         return ChargerModeMain(binder, std::make_shared<GtaxlChargerCallback>(binder));

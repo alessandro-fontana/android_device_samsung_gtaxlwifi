@@ -21,6 +21,7 @@
 
 # In charger mode the health HAL runs as charger_vendor (seclabel in its .rc)
 /vendor/bin/hw/android\.hardware\.health-service\.gtaxlwifi   u:object_r:hal_health_default_exec:s0
+/data/vendor/health(/.*)?   u:object_r:health_vendor_data_file:s0
 
 # Camera: AOSP labels only /dev/video*
 /dev/media[0-9]*         u:object_r:video_device:s0

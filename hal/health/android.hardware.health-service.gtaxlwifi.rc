@@ -3,6 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 #
 
+on post-fs-data
+    mkdir /data/vendor/health 0770 system system
+
 service vendor.health-default /vendor/bin/hw/android.hardware.health-service.gtaxlwifi
     class hal
     user system
