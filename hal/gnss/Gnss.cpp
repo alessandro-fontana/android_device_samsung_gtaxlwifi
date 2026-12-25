@@ -31,6 +31,16 @@ constexpr int64_t k1024WeeksMs = 1024LL * 7 * 24 * 60 * 60 * 1000;
 constexpr uint32_t kCapabilitiesMask =
         GPS_CAPABILITY_SCHEDULING | GPS_CAPABILITY_SINGLE_SHOT | GPS_CAPABILITY_ON_DEMAND_TIME;
 
+// With MSB declared, the framework says in setPositionMode() whether assisted GPS
+// is switched on. open-exynos-gnss only asks for assistance data if it is.
+constexpr uint32_t kOpenLibraryCapabilities = GPS_CAPABILITY_MSB;
+
+bool sOpenLibrary = false;
+
+const char* chipName() {
+    return sOpenLibrary ? "Samsung K140" : "Broadcom BCM4752";
+}
+
 ndk::ScopedAStatus unsupported() {
     return ndk::ScopedAStatus::fromExceptionCode(EX_UNSUPPORTED_OPERATION);
 }
@@ -126,7 +136,9 @@ int32_t Gnss::sYearOfHw = 0;
 bool Gnss::sSvStatusEnabled = false;
 bool Gnss::sNmeaEnabled = false;
 
-Gnss::Gnss(const GpsInterface* gps) : mGps(gps) {}
+Gnss::Gnss(const GpsInterface* gps, bool openLibrary) : mGps(gps) {
+    sOpenLibrary = openLibrary;
+}
 
 std::shared_ptr<IGnssCallback> Gnss::callback() {
     std::lock_guard<std::mutex> lock(sMutex);
@@ -142,7 +154,7 @@ void Gnss::reportCapabilitiesAndInfo(const std::shared_ptr<IGnssCallback>& cb) {
     }
     cb->gnssSetCapabilitiesCb(capabilities);
     if (year != 0) {
-        cb->gnssSetSystemInfoCb({.yearOfHw = year, .name = "Broadcom BCM4752"});
+        cb->gnssSetSystemInfoCb({.yearOfHw = year, .name = chipName()});
     }
 }
 
@@ -435,15 +447,16 @@ void Gnss::nmeaCb(GpsUtcTime timestamp, const char* nmea, int length) {
 }
 
 void Gnss::setCapabilitiesCb(uint32_t capabilities) {
+    const uint32_t mask = kCapabilitiesMask | (sOpenLibrary ? kOpenLibraryCapabilities : 0);
     std::shared_ptr<IGnssCallback> cb;
     {
         std::lock_guard<std::mutex> lock(sMutex);
-        sCapabilities = static_cast<int32_t>(capabilities & kCapabilitiesMask);
+        sCapabilities = static_cast<int32_t>(capabilities & mask);
         cb = sCallback;
     }
     LOG(INFO) << "legacy capabilities 0x" << std::hex << capabilities << ", declared 0x"
-              << (capabilities & kCapabilitiesMask);
-    if (cb != nullptr) cb->gnssSetCapabilitiesCb(capabilities & kCapabilitiesMask);
+              << (capabilities & mask);
+    if (cb != nullptr) cb->gnssSetCapabilitiesCb(capabilities & mask);
 }
 
 void Gnss::acquireWakelockCb() {
@@ -550,7 +563,7 @@ void Gnss::setSystemInfoCb(const ::GnssSystemInfo* info) {
         cb = sCallback;
     }
     if (cb != nullptr) {
-        cb->gnssSetSystemInfoCb({.yearOfHw = info->year_of_hw, .name = "Broadcom BCM4752"});
+        cb->gnssSetSystemInfoCb({.yearOfHw = info->year_of_hw, .name = chipName()});
     }
 }
 

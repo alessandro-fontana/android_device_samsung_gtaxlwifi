@@ -15,6 +15,8 @@ parallel_ueventd_main_loop enabled
 
 # GPS power, written by gpsd through /data/vendor/gps/nstdby
 /sys/devices/platform/gps/rfkill/rfkill*	state	0660	gps	system
+# SM-T585: GNSS core of the Exynos 7870
+/dev/gnss_ipc	0660	system	system
 
 # Camera flash
 /sys/devices/platform/soc@0/13870000.i2c/i2c-4/4-0049/sm5703-flash.*/leds/white:flash	brightness	0664	cameraserver	camera

@@ -14,6 +14,8 @@
 
 # GPS (BCM4752 on ttySAC0)
 /dev/ttySAC0   u:object_r:gnss_device:s0
+# SM-T585: the K140 GNSS core of the Exynos 7870
+/dev/gnss_ipc   u:object_r:gnss_device:s0
 /data/vendor/gps(/.*)?   u:object_r:gps_vendor_data_file:s0
 /vendor/bin/hw/gpsd   u:object_r:gpsd_exec:s0
 /vendor/bin/hw/android\.hardware\.gnss-service\.gtaxlwifi   u:object_r:hal_gnss_default_exec:s0

@@ -42,7 +42,8 @@ class GnssPsds : public BnGnssPsds {
  */
 class Gnss : public BnGnss {
   public:
-    explicit Gnss(const GpsInterface* gps);
+    // openLibrary: the library is open-exynos-gnss, not Broadcom's
+    Gnss(const GpsInterface* gps, bool openLibrary);
 
     ndk::ScopedAStatus setCallback(const std::shared_ptr<IGnssCallback>& callback) override;
     ndk::ScopedAStatus close() override;
