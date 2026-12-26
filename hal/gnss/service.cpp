@@ -16,13 +16,15 @@ using ::aidl::android::hardware::gnss::Gnss;
 
 namespace {
 
-const GpsInterface* openLegacyGps() {
+const GpsInterface* openLegacyGps(bool* openLibrary) {
     const hw_module_t* module;
     int ret = hw_get_module(GPS_HARDWARE_MODULE_ID, &module);
     if (ret != 0) {
         LOG(ERROR) << "hw_get_module(" << GPS_HARDWARE_MODULE_ID << ") failed: " << ret;
         return nullptr;
     }
+
+    *openLibrary = module->author != nullptr && std::string(module->author) == "ElDavoo";
 
     hw_device_t* device;
     ret = module->methods->open(module, GPS_HARDWARE_MODULE_ID, &device);
@@ -41,12 +43,13 @@ int main() {
     ABinderProcess_setThreadPoolMaxThreadCount(1);
     ABinderProcess_startThreadPool();
 
-    const GpsInterface* gps = openLegacyGps();
+    bool openLibrary = false;
+    const GpsInterface* gps = openLegacyGps(&openLibrary);
     if (gps == nullptr) {
         LOG(FATAL) << "no legacy GPS interface";
     }
 
-    auto gnss = ndk::SharedRefBase::make<Gnss>(gps);
+    auto gnss = ndk::SharedRefBase::make<Gnss>(gps, openLibrary);
     const std::string instance = std::string(Gnss::descriptor) + "/default";
     binder_status_t status = AServiceManager_addService(gnss->asBinder().get(), instance.c_str());
     if (status != STATUS_OK) {

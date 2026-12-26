@@ -6,6 +6,8 @@
 #pragma once
 
 #include <aidl/android/hardware/gnss/BnGnss.h>
+#include <aidl/android/hardware/gnss/BnGnssMeasurementInterface.h>
+#include <aidl/android/hardware/gnss/BnGnssNavigationMessageInterface.h>
 #include <aidl/android/hardware/gnss/BnGnssPsds.h>
 #include <hardware/gps.h>
 
@@ -35,6 +37,58 @@ class GnssPsds : public BnGnssPsds {
 };
 
 /*
+ * IGnssMeasurementInterface on top of the legacy gps_measurement extension.
+ * libgps does not have it, open-exynos-gnss does.
+ */
+class GnssMeasurements : public BnGnssMeasurementInterface {
+  public:
+    explicit GnssMeasurements(const GpsMeasurementInterface* legacy);
+
+    ndk::ScopedAStatus setCallback(const std::shared_ptr<IGnssMeasurementCallback>& callback,
+                                   bool enableFullTracking, bool enableCorrVecOutputs) override;
+    ndk::ScopedAStatus setCallbackWithOptions(
+            const std::shared_ptr<IGnssMeasurementCallback>& callback,
+            const Options& options) override;
+    ndk::ScopedAStatus close() override;
+
+  private:
+    static void measurementCb(::GnssData* data);
+
+    static GpsMeasurementCallbacks sCallbacks;
+    static std::mutex sMutex;
+    static std::shared_ptr<IGnssMeasurementCallback> sCallback;
+    static int64_t sIntervalNs;
+    static int64_t sLastNs;
+
+    const GpsMeasurementInterface* mLegacy;
+    std::mutex mLegacyMutex;
+    bool mActive = false;
+};
+
+/*
+ * IGnssNavigationMessageInterface on top of the legacy gps_navigation_message extension.
+ */
+class GnssNavigationMessages : public BnGnssNavigationMessageInterface {
+  public:
+    explicit GnssNavigationMessages(const GpsNavigationMessageInterface* legacy);
+
+    ndk::ScopedAStatus setCallback(
+            const std::shared_ptr<IGnssNavigationMessageCallback>& callback) override;
+    ndk::ScopedAStatus close() override;
+
+  private:
+    static void messageCb(::GnssNavigationMessage* message);
+
+    static GpsNavigationMessageCallbacks sCallbacks;
+    static std::mutex sMutex;
+    static std::shared_ptr<IGnssNavigationMessageCallback> sCallback;
+
+    const GpsNavigationMessageInterface* mLegacy;
+    std::mutex mLegacyMutex;
+    bool mActive = false;
+};
+
+/*
  * IGnss on top of Broadcom's legacy gps.default.so (hardware/gps.h).
  *
  * Unserved extensions return EX_UNSUPPORTED_OPERATION: the framework skips
@@ -42,7 +96,8 @@ class GnssPsds : public BnGnssPsds {
  */
 class Gnss : public BnGnss {
   public:
-    explicit Gnss(const GpsInterface* gps);
+    // openLibrary: the library is open-exynos-gnss, not Broadcom's
+    Gnss(const GpsInterface* gps, bool openLibrary);
 
     ndk::ScopedAStatus setCallback(const std::shared_ptr<IGnssCallback>& callback) override;
     ndk::ScopedAStatus close() override;
@@ -126,6 +181,8 @@ class Gnss : public BnGnss {
 
     const GpsInterface* mGps;
     std::shared_ptr<GnssPsds> mPsds;
+    std::shared_ptr<GnssMeasurements> mMeasurements;
+    std::shared_ptr<GnssNavigationMessages> mNavigationMessages;
     bool mInitialized = false;
     std::mutex mInitMutex;
 };
