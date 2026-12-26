@@ -27,13 +27,15 @@ constexpr int64_t kGpsWeekRolloverMs = 1554595182000LL;
 constexpr int64_t k1024WeeksMs = 1024LL * 7 * 24 * 60 * 60 * 1000;
 
 // gps.h and IGnssCallback capability bits match. Declare only what is
-// served: no AGNSS (SuplEnable="false"), geofence, measurements or nav messages.
+// served: no AGNSS (SuplEnable="false") or geofence.
 constexpr uint32_t kCapabilitiesMask =
         GPS_CAPABILITY_SCHEDULING | GPS_CAPABILITY_SINGLE_SHOT | GPS_CAPABILITY_ON_DEMAND_TIME;
 
 // With MSB declared, the framework says in setPositionMode() whether assisted GPS
 // is switched on. open-exynos-gnss only asks for assistance data if it is.
-constexpr uint32_t kOpenLibraryCapabilities = GPS_CAPABILITY_MSB;
+// It also has raw measurements and navigation messages.
+constexpr uint32_t kOpenLibraryCapabilities =
+        GPS_CAPABILITY_MSB | GPS_CAPABILITY_MEASUREMENTS | GPS_CAPABILITY_NAV_MESSAGES;
 
 bool sOpenLibrary = false;
 
@@ -295,8 +297,17 @@ ndk::ScopedAStatus Gnss::getExtensionGnssConfiguration(std::shared_ptr<IGnssConf
     return unsupported();
 }
 ndk::ScopedAStatus Gnss::getExtensionGnssMeasurement(
-        std::shared_ptr<IGnssMeasurementInterface>*) {
-    return unsupported();
+        std::shared_ptr<IGnssMeasurementInterface>* _aidl_return) {
+    if (!sOpenLibrary) return unsupported();
+    std::lock_guard<std::mutex> lock(mInitMutex);
+    if (mMeasurements == nullptr) {
+        auto legacy = static_cast<const GpsMeasurementInterface*>(
+                mGps->get_extension(GPS_MEASUREMENT_INTERFACE));
+        if (legacy == nullptr) return unsupported();
+        mMeasurements = ndk::SharedRefBase::make<GnssMeasurements>(legacy);
+    }
+    *_aidl_return = mMeasurements;
+    return ndk::ScopedAStatus::ok();
 }
 ndk::ScopedAStatus Gnss::getExtensionGnssPowerIndication(
         std::shared_ptr<IGnssPowerIndication>*) {
@@ -309,8 +320,17 @@ ndk::ScopedAStatus Gnss::getExtensionGnssGeofence(std::shared_ptr<IGnssGeofence>
     return unsupported();
 }
 ndk::ScopedAStatus Gnss::getExtensionGnssNavigationMessage(
-        std::shared_ptr<IGnssNavigationMessageInterface>*) {
-    return unsupported();
+        std::shared_ptr<IGnssNavigationMessageInterface>* _aidl_return) {
+    if (!sOpenLibrary) return unsupported();
+    std::lock_guard<std::mutex> lock(mInitMutex);
+    if (mNavigationMessages == nullptr) {
+        auto legacy = static_cast<const GpsNavigationMessageInterface*>(
+                mGps->get_extension(GPS_NAVIGATION_MESSAGE_INTERFACE));
+        if (legacy == nullptr) return unsupported();
+        mNavigationMessages = ndk::SharedRefBase::make<GnssNavigationMessages>(legacy);
+    }
+    *_aidl_return = mNavigationMessages;
+    return ndk::ScopedAStatus::ok();
 }
 ndk::ScopedAStatus Gnss::getExtensionAGnss(std::shared_ptr<IAGnss>*) {
     return unsupported();
@@ -565,6 +585,183 @@ void Gnss::setSystemInfoCb(const ::GnssSystemInfo* info) {
     if (cb != nullptr) {
         cb->gnssSetSystemInfoCb({.yearOfHw = info->year_of_hw, .name = chipName()});
     }
+}
+
+// ----------------------------------------------------------------------------
+// Navigation messages
+
+GpsNavigationMessageCallbacks GnssNavigationMessages::sCallbacks = {
+        .size = sizeof(GpsNavigationMessageCallbacks),
+        .gnss_navigation_message_callback = GnssNavigationMessages::messageCb,
+};
+
+std::mutex GnssNavigationMessages::sMutex;
+std::shared_ptr<IGnssNavigationMessageCallback> GnssNavigationMessages::sCallback;
+
+GnssNavigationMessages::GnssNavigationMessages(const GpsNavigationMessageInterface* legacy)
+    : mLegacy(legacy) {}
+
+ndk::ScopedAStatus GnssNavigationMessages::setCallback(
+        const std::shared_ptr<IGnssNavigationMessageCallback>& callback) {
+    if (callback == nullptr) {
+        return ndk::ScopedAStatus::fromServiceSpecificError(IGnss::ERROR_INVALID_ARGUMENT);
+    }
+    std::lock_guard<std::mutex> lock(mLegacyMutex);
+    {
+        std::lock_guard<std::mutex> cbLock(sMutex);
+        sCallback = callback;
+    }
+    if (!mActive) {
+        int ret = mLegacy->init(&sCallbacks);
+        if (ret != GPS_NAVIGATION_MESSAGE_SUCCESS) {
+            LOG(ERROR) << "gps_navigation_message init failed: " << ret;
+            return ndk::ScopedAStatus::fromServiceSpecificError(IGnss::ERROR_GENERIC);
+        }
+        mActive = true;
+    }
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus GnssNavigationMessages::close() {
+    std::lock_guard<std::mutex> lock(mLegacyMutex);
+    if (mActive) mLegacy->close();
+    mActive = false;
+    std::lock_guard<std::mutex> cbLock(sMutex);
+    sCallback = nullptr;
+    return ndk::ScopedAStatus::ok();
+}
+
+void GnssNavigationMessages::messageCb(::GnssNavigationMessage* message) {
+    using Message = IGnssNavigationMessageCallback::GnssNavigationMessage;
+
+    std::shared_ptr<IGnssNavigationMessageCallback> cb;
+    {
+        std::lock_guard<std::mutex> lock(sMutex);
+        cb = sCallback;
+    }
+    if (cb == nullptr) return;
+    Message out;
+    out.svid = message->svid;
+    // QZSS has no type of its own in the legacy interface, only numbers of its own
+    out.type = static_cast<Message::GnssNavigationMessageType>(message->type);
+    if (out.type == Message::GnssNavigationMessageType::GPS_L1CA && message->svid >= 193) {
+        out.type = Message::GnssNavigationMessageType::QZS_L1CA;
+    }
+    out.status = message->status;
+    out.messageId = message->message_id;
+    out.submessageId = message->submessage_id;
+    out.data.assign(message->data, message->data + message->data_length);
+    cb->gnssNavigationMessageCb(out);
+}
+
+// ----------------------------------------------------------------------------
+// Raw measurements
+
+GpsMeasurementCallbacks GnssMeasurements::sCallbacks = {
+        .size = sizeof(GpsMeasurementCallbacks),
+        .gnss_measurement_callback = GnssMeasurements::measurementCb,
+};
+
+std::mutex GnssMeasurements::sMutex;
+std::shared_ptr<IGnssMeasurementCallback> GnssMeasurements::sCallback;
+int64_t GnssMeasurements::sIntervalNs = 0;
+int64_t GnssMeasurements::sLastNs = 0;
+
+GnssMeasurements::GnssMeasurements(const GpsMeasurementInterface* legacy) : mLegacy(legacy) {}
+
+ndk::ScopedAStatus GnssMeasurements::setCallback(
+        const std::shared_ptr<IGnssMeasurementCallback>& callback, bool enableFullTracking,
+        bool enableCorrVecOutputs) {
+    return setCallbackWithOptions(callback, {.enableFullTracking = enableFullTracking,
+                                             .enableCorrVecOutputs = enableCorrVecOutputs,
+                                             .intervalMs = 1000});
+}
+
+ndk::ScopedAStatus GnssMeasurements::setCallbackWithOptions(
+        const std::shared_ptr<IGnssMeasurementCallback>& callback, const Options& options) {
+    if (callback == nullptr) {
+        return ndk::ScopedAStatus::fromServiceSpecificError(IGnss::ERROR_INVALID_ARGUMENT);
+    }
+    std::lock_guard<std::mutex> lock(mLegacyMutex);
+    {
+        // A new callback replaces the previous one, also without close()
+        std::lock_guard<std::mutex> cbLock(sMutex);
+        sCallback = callback;
+        sIntervalNs = options.intervalMs * 1000000LL;
+        sLastNs = 0;
+    }
+    if (!mActive) {
+        int ret = mLegacy->init(&sCallbacks);
+        if (ret != GPS_MEASUREMENT_OPERATION_SUCCESS) {
+            LOG(ERROR) << "gps_measurement init failed: " << ret;
+            return ndk::ScopedAStatus::fromServiceSpecificError(IGnss::ERROR_GENERIC);
+        }
+        mActive = true;
+    }
+    return ndk::ScopedAStatus::ok();
+}
+
+ndk::ScopedAStatus GnssMeasurements::close() {
+    std::lock_guard<std::mutex> lock(mLegacyMutex);
+    if (mActive) mLegacy->close();
+    mActive = false;
+    std::lock_guard<std::mutex> cbLock(sMutex);
+    sCallback = nullptr;
+    return ndk::ScopedAStatus::ok();
+}
+
+void GnssMeasurements::measurementCb(::GnssData* data) {
+    // The library reports once per second; half a second of tolerance
+    constexpr int64_t kToleranceNs = 500000000;
+
+    const int64_t now = ::android::elapsedRealtimeNano();
+    std::shared_ptr<IGnssMeasurementCallback> cb;
+    {
+        std::lock_guard<std::mutex> lock(sMutex);
+        if (sLastNs != 0 && now - sLastNs < sIntervalNs - kToleranceNs) return;
+        sLastNs = now;
+        cb = sCallback;
+    }
+    if (cb == nullptr || data == nullptr) return;
+
+    // The flags and states of gps.h and AIDL match
+    const auto& clock = data->clock;
+    GnssData out;
+    out.clock.gnssClockFlags = clock.flags;
+    out.clock.leapSecond = clock.leap_second;
+    out.clock.timeNs = clock.time_ns;
+    out.clock.fullBiasNs = clock.full_bias_ns;
+    out.clock.biasNs = clock.bias_ns;
+    out.clock.biasUncertaintyNs = clock.bias_uncertainty_ns;
+    out.clock.driftNsps = clock.drift_nsps;
+    out.clock.driftUncertaintyNsps = clock.drift_uncertainty_nsps;
+    out.clock.hwClockDiscontinuityCount = clock.hw_clock_discontinuity_count;
+    out.elapsedRealtime = {.flags = ElapsedRealtime::HAS_TIMESTAMP_NS, .timestampNs = now};
+    out.isFullTracking = true;
+
+    for (size_t i = 0; i < data->measurement_count && i < GNSS_MAX_MEASUREMENT; i++) {
+        const auto& m = data->measurements[i];
+        GnssMeasurement o;
+        // Only what the library fills in; the carrier frequency has its own field now
+        o.svid = m.svid;
+        o.signalType.constellation = static_cast<GnssConstellationType>(m.constellation);
+        o.signalType.carrierFrequencyHz = m.carrier_frequency_hz;
+        o.signalType.codeType = m.constellation == GNSS_CONSTELLATION_BEIDOU
+                                        ? GnssSignalType::CODE_TYPE_I
+                                        : GnssSignalType::CODE_TYPE_C;
+        o.flags = m.flags & GNSS_MEASUREMENT_HAS_CARRIER_FREQUENCY;
+        o.timeOffsetNs = m.time_offset_ns;
+        o.state = static_cast<int32_t>(m.state);
+        o.receivedSvTimeInNs = m.received_sv_time_in_ns;
+        o.receivedSvTimeUncertaintyInNs = m.received_sv_time_uncertainty_in_ns;
+        o.antennaCN0DbHz = m.c_n0_dbhz;
+        o.basebandCN0DbHz = m.c_n0_dbhz;
+        o.pseudorangeRateMps = m.pseudorange_rate_mps;
+        o.pseudorangeRateUncertaintyMps = m.pseudorange_rate_uncertainty_mps;
+        o.accumulatedDeltaRangeState = GnssMeasurement::ADR_STATE_UNKNOWN;
+        out.measurements.push_back(std::move(o));
+    }
+    cb->gnssMeasurementCb(out);
 }
 
 }  // namespace aidl::android::hardware::gnss
