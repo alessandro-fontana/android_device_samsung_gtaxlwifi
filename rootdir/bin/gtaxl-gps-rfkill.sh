@@ -1,6 +1,6 @@
 #!/vendor/bin/sh
 #
-# SPDX-FileCopyrightText: 2026 The LineageOS Project
+# SPDX-FileCopyrightText: The LineageOS Project
 # SPDX-License-Identifier: Apache-2.0
 #
 # gps.xml needs a fixed GpioNStdbyPath, but the rfkillN index of the GPS

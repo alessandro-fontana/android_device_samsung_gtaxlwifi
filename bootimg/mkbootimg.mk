@@ -1,5 +1,5 @@
 #
-# SPDX-FileCopyrightText: 2026 The LineageOS Project
+# SPDX-FileCopyrightText: The LineageOS Project
 # SPDX-License-Identifier: Apache-2.0
 #
 # S-BOOT ignores the boot image command line and rejects ramdisks above

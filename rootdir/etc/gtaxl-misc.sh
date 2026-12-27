@@ -1,6 +1,6 @@
 #!/system/bin/sh
 #
-# SPDX-FileCopyrightText: 2026 The LineageOS Project
+# SPDX-FileCopyrightText: The LineageOS Project
 # SPDX-License-Identifier: Apache-2.0
 #
 # On the factory partition table there is no misc partition and recovery

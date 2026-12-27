@@ -1,6 +1,6 @@
 #!/vendor/bin/sh
 #
-# SPDX-FileCopyrightText: 2026 The LineageOS Project
+# SPDX-FileCopyrightText: The LineageOS Project
 # SPDX-License-Identifier: Apache-2.0
 #
 # Entropy seed for the next boot, in the vendor space of misc (2 KiB in);
