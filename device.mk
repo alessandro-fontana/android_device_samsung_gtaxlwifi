@@ -222,7 +222,10 @@ PRODUCT_VENDOR_PROPERTIES += \
 # Video layers always go to the GPU (YUV and scaled); converting their
 # SMPTE 170M transfer to sRGB there held a portrait video at 20 fps
 # instead of 30, so take it as sRGB, as the Qualcomm display configs do.
+# The DECON has three planes: layer caching merges the layers that do not
+# change, so that they are not drawn again on each frame of a video.
 PRODUCT_VENDOR_PROPERTIES += \
+    ro.surface_flinger.enable_layer_caching=true \
     ro.surface_flinger.supports_background_blur=0 \
     debug.hwui.stretch_uniform_skips_layer=true \
     debug.sf.treat_170m_as_sRGB=1 \
